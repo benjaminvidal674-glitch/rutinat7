@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="description" content="Rutination - Tu rutina fitness semanal">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Rutination</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0a0a0a;
+  --card: #161616;
+  --card2: #1e1e1e;
+  --red: #e63946;
+  --red2: #ff4757;
+  --cyan: #00b4d8;
+  --cyan2: #48cae4;
+  --text: #f0f0f0;
+  --muted: #6b6b6b;
+  --border: #2a2a2a;
+  --success: #2ecc71;
+}
+html, body {
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.5;
+  overflow: hidden;
+}
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  position: relative;
+}
+header {
+  background: var(--card);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+header h1 {
+  font-size: 20px;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--red), var(--cyan));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+header .week-label {
+  font-size: 13px;
+  color: var(--muted);
+}
+.progress-bar-wrap {
+  background: var(--card);
+  padding: 8px 16px 12px;
+  flex-shrink: 0;
+}
+.progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.progress-track {
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--cyan), var(--cyan2));
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 16px 80px;
+  -webkit-overflow-scrolling: touch;
+}
+main::-webkit-scrollbar { width: 4px; }
+main::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* --- Tabs --- */
+.tab-nav {
+  display: flex;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  z-index: 100;
+}
+.tab-btn {
+  flex: 1;
+  padding: 8px 0 10px;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.tab-btn svg { width: 22px; height: 22px; fill: currentColor; }
+.tab-btn.active { color: var(--cyan); }
+.tab-btn.active[data-tab="week"] { color: var(--cyan); }
+.tab-btn.active[data-tab="timer"] { color: var(--red); }
+.tab-btn.active[data-tab="calendar"] { color: var(--cyan2); }
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* --- Day Cards --- */
+.day-card {
+  background: var(--card);
+  border-radius: 12px;
+  margin-bottom: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  transition: border-color 0.2s;
+}
+.day-card.completed {
+  border-color: var(--success);
+}
+.day-card.rest-day {
+  border-color: #3a3a3a;
+}
+.day-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.day-header:active { background: rgba(255,255,255,0.03); }
+.day-info { display: flex; align-items: center; gap: 10px; }
+.day-name {
+  font-weight: 600;
+  font-size: 14px;
+}
+.day-workout {
+  font-size: 12px;
+  color: var(--muted);
+}
+.day-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  border: 2px solid var(--border);
+  transition: all 0.3s;
+}
+.day-badge.done {
+  background: var(--success);
+  border-color: var(--success);
+  color: #fff;
+}
+.day-badge.missed {
+  border-color: var(--muted);
+  color: var(--muted);
+}
+.day-badge.rest {
+  border-color: #3a3a3a;
+  color: #555;
+  font-size: 10px;
+}
+.day-chevron {
+  color: var(--muted);
+  transition: transform 0.3s;
+}
+.day-chevron.open { transform: rotate(180deg); }
+
+.day-body {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.35s ease;
+}
+.day-body.open { max-height: 5000px; }
+.day-inner {
+  padding: 0 14px 14px;
+  border-top: 1px solid var(--border);
+}
+
+/* --- Exercise rows --- */
+.exercise-row {
+  display: flex;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  gap: 10px;
+}
+.exercise-row:last-child { border-bottom: none; }
+.ex-chk {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  flex-shrink: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.ex-chk.checked {
+  background: var(--cyan);
+  border-color: var(--cyan);
+}
+.ex-chk.checked::after {
+  content: "✓";
+  color: #000;
+  font-size: 12px;
+  font-weight: 700;
+}
+.ex-info { flex: 1; min-width: 0; }
+.ex-name { font-size: 14px; font-weight: 500; }
+.ex-meta { font-size: 12px; color: var(--muted); margin-top: 1px; }
+.ex-progress {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ex-input {
+  width: 48px;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 4px 6px;
+  font-size: 13px;
+  text-align: center;
+}
+.ex-input:focus { outline: none; border-color: var(--cyan); }
+.ex-input-label { font-size: 10px; color: var(--muted); }
+
+/* --- Basketball note --- */
+.basketball-note {
+  background: rgba(0, 180, 216, 0.08);
+  border-left: 3px solid var(--cyan);
+  padding: 10px 12px;
+  margin: 8px 0;
+  border-radius: 0 6px 6px 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* --- Rest day content --- */
+.rest-content {
+  padding: 10px 0;
+}
+.rest-content p {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+/* --- Timer --- */
+.timer-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 30px 0 20px;
+}
+.timer-display {
+  font-size: 72px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 2px;
+  color: var(--red);
+  margin-bottom: 10px;
+}
+.timer-presets {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+.timer-preset {
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.timer-preset.active {
+  border-color: var(--red);
+  background: rgba(230, 57, 70, 0.15);
+}
+.timer-custom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.timer-custom label { font-size: 13px; color: var(--muted); }
+.timer-custom input {
+  width: 60px;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 6px 10px;
+  font-size: 15px;
+  text-align: center;
+}
+.timer-custom input:focus { outline: none; border-color: var(--red); }
+.timer-controls {
+  display: flex;
+  gap: 14px;
+}
+.timer-btn {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: none;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  -webkit-tap-highlight-color: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.timer-btn.start {
+  background: var(--red);
+  color: #fff;
+  width: 72px;
+  height: 72px;
+}
+.timer-btn.start:active { transform: scale(0.95); }
+.timer-btn.stop {
+  background: var(--card2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.timer-btn:active { transform: scale(0.95); }
+.timer-status {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 12px;
+}
+
+/* --- Calendar --- */
+.calendar-container { padding: 10px 0; }
+.calendar-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.calendar-nav button {
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 6px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  -webkit-tap-highlight-color: transparent;
+}
+.calendar-nav .month-label { font-weight: 600; font-size: 16px; }
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.cal-day-header {
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+  padding: 6px 0;
+  font-weight: 600;
+}
+.cal-day {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  border-radius: 8px;
+  cursor: pointer;
+  background: var(--card);
+  border: 1px solid var(--border);
+  transition: all 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.cal-day:active { transform: scale(0.9); }
+.cal-day.other-month { opacity: 0.2; pointer-events: none; }
+.cal-day.today { border-color: var(--cyan); }
+.cal-day.attended {
+  background: var(--cyan);
+  color: #000;
+  font-weight: 700;
+  border-color: var(--cyan);
+}
+.cal-day.missed-day {
+  background: rgba(230, 57, 70, 0.15);
+  color: var(--red2);
+  border-color: rgba(230, 57, 70, 0.3);
+}
+.cal-day.rest-day-cal {
+  background: var(--card2);
+  color: var(--muted);
+  border-color: #2a2a2a;
+  font-size: 10px;
+}
+
+.cal-legend {
+  display: flex;
+  gap: 16px;
+  margin-top: 14px;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--muted);
+}
+.cal-legend span { display: flex; align-items: center; gap: 5px; }
+.cal-legend .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.cal-legend .dot.cyan { background: var(--cyan); }
+.cal-legend .dot.red { background: rgba(230,57,70,0.4); }
+.cal-legend .dot.gray { background: #3a3a3a; }
+
+/* --- Stats summary --- */
+.stats-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.stat-card {
+  background: var(--card);
+  border-radius: 10px;
+  padding: 12px;
+  text-align: center;
+  border: 1px solid var(--border);
+}
+.stat-number {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--cyan);
+}
+.stat-label {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* --- Animations --- */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.fade-in { animation: fadeIn 0.3s ease; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>RUTINATION</h1>
+    <span class="week-label" id="weekLabel"></span>
+  </header>
+
+  <!-- Progress -->
+  <div class="progress-bar-wrap">
+    <div class="progress-label">
+      <span>Progreso semanal</span>
+      <span id="progressText">0/5</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <main id="mainContent">
+    <!-- Week tab -->
+    <div class="tab-content active" id="tabWeek"></div>
+
+    <!-- Timer tab -->
+    <div class="tab-content" id="tabTimer">
+      <div class="timer-container">
+        <div class="timer-display" id="timerDisplay">05:00</div>
+        <div class="timer-presets" id="timerPresets">
+          <button class="timer-preset" data-sec="45">0:45</button>
+          <button class="timer-preset" data-sec="60">1:00</button>
+          <button class="timer-preset" data-sec="90">1:30</button>
+          <button class="timer-preset" data-sec="120">2:00</button>
+          <button class="timer-preset" data-sec="180">3:00</button>
+          <button class="timer-preset" data-sec="300">5:00</button>
+          <button class="timer-preset active" data-sec="420">7:00</button>
+        </div>
+        <div class="timer-custom">
+          <label>Personalizado (min):</label>
+          <input type="number" id="timerCustomMin" min="0" max="7" step="0.5" value="5">
+        </div>
+        <div class="timer-controls">
+          <button class="timer-btn start" id="timerStartBtn">▶</button>
+          <button class="timer-btn stop" id="timerResetBtn">↺</button>
+        </div>
+        <div class="timer-status" id="timerStatus">Listo</div>
+      </div>
+    </div>
+
+    <!-- Calendar tab -->
+    <div class="tab-content" id="tabCalendar">
+      <div class="stats-summary">
+        <div class="stat-card">
+          <div class="stat-number" id="statThisWeek">0</div>
+          <div class="stat-label">Esta Semana</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number" id="statThisMonth">0</div>
+          <div class="stat-label">Este Mes</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number" id="statStreak">0</div>
+          <div class="stat-label">Racha (días)</div>
+        </div>
+      </div>
+      <div class="calendar-container">
+        <div class="calendar-nav">
+          <button id="calPrev">◀</button>
+          <span class="month-label" id="calMonthLabel"></span>
+          <button id="calNext">▶</button>
+        </div>
+        <div class="calendar-grid" id="calGrid"></div>
+        <div class="cal-legend">
+          <span><span class="dot cyan"></span>Asistí</span>
+          <span><span class="dot red"></span>Fallé</span>
+          <span><span class="dot gray"></span>Descanso</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Tab Navigation -->
+  <nav class="tab-nav">
+    <button class="tab-btn active" data-tab="week">
+      <svg viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z"/></svg>
+      Semana
+    </button>
+    <button class="tab-btn" data-tab="timer">
+      <svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
+      Temporizador
+    </button>
+    <button class="tab-btn" data-tab="calendar">
+      <svg viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM9 10H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2z"/></svg>
+      Calendario
+    </button>
+  </nav>
+</div>
+
+<script>
+// ===== DATA =====
+const DAYS = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+const DAY_NAMES = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+const ROUTINE = {
+  monday: {
+    title: 'Torso A',
+    exercises: [
+      { name: 'Dominadas o negativos largos', sets: 4, reps: 'al fallo controlado', rest: '90-120 s' },
+      { name: 'Press de suelo con mancuernas', sets: 4, reps: '8-15', rest: '90-120 s' },
+      { name: 'Remo a 1 mano', sets: 4, reps: '10-15/lado', rest: '90-120 s' },
+      { name: 'Press militar con mancuernas', sets: 3, reps: '8-15', rest: '90-120 s' },
+      { name: 'Elevaciones laterales', sets: 4, reps: '15-25', rest: '45-75 s' },
+      { name: 'Curl martillo', sets: 3, reps: '10-15', rest: '45-75 s' },
+      { name: 'Extensión tríceps sobre la cabeza', sets: 3, reps: '10-15', rest: '45-75 s' },
+      { name: 'Elevaciones de piernas colgado/suelo', sets: 3, reps: '10-20', rest: '45-75 s' }
+    ],
+    basketballNote: 'Si juegas básquet, haz la sesión igual pero reduce 1 ejercicio de aislamiento (curl o laterales) si llegas muy cansado. Evita ir al fallo si el partido es la misma tarde/noche.'
+  },
+  tuesday: {
+    title: 'Pierna A',
+    exercises: [
+      { name: 'Sentadilla goblet (mancuerna)', sets: 4, reps: '12-20', rest: '90-120 s' },
+      { name: 'Peso muerto rumano con mancuernas', sets: 4, reps: '10-15', rest: '90-120 s' },
+      { name: 'Zancadas búlgaras', sets: 3, reps: '10-15/pierna', rest: '90-120 s' },
+      { name: 'Puente de glúteo con mancuerna', sets: 3, reps: '12-20', rest: '90-120 s' },
+      { name: 'Gemelos de pie con mancuerna', sets: 4, reps: '15-25', rest: '45-75 s' },
+      { name: 'Plancha', sets: 3, reps: '30-60 s', rest: '45-75 s' }
+    ],
+    basketballNote: 'Si juegas 1-2 veces/semana, mantén la sesión completa. Si juegas 3-4, quita zancadas o reduce series para no acumular fatiga.'
+  },
+  wednesday: {
+    title: 'Descanso / Básquet',
+    isRest: true,
+    description: 'Opción A: descanso activo (caminar 25-40 min + movilidad 10 min). Opción B: si toca básquet, juega; después movilidad ligera y estiramiento.',
+    basketballNote: 'Hidratación, comida post-partido rica en proteína + carbs y foam rolling. Día siguiente controla piernas.'
+  },
+  thursday: {
+    title: 'Torso B',
+    exercises: [
+      { name: 'Chin-ups (agarre supino)', sets: 4, reps: 'al fallo controlado', rest: '90-120 s' },
+      { name: 'Flexiones con mochila/elevadas', sets: 4, reps: '10-20', rest: '90-120 s' },
+      { name: 'Remo inclinado con 2 mancuernas', sets: 3, reps: '10-15', rest: '90-120 s' },
+      { name: 'Press Arnold / press sentado', sets: 3, reps: '8-15', rest: '90-120 s' },
+      { name: 'Pájaros/rear delt fly', sets: 4, reps: '15-25', rest: '45-75 s' },
+      { name: 'Elevaciones laterales (finales)', sets: 2, reps: '20-30', rest: '45-75 s' },
+      { name: 'Fondos entre sillas/extensión tríceps', sets: 3, reps: '10-15', rest: '45-75 s' },
+      { name: 'Crunch lento o hollow hold', sets: 3, reps: '', rest: '45-75 s' }
+    ],
+    basketballNote: 'Si juegas cuando coincida con esta sesión, reduce intensidad de empuje (flexiones) y evita ir al fallo en dominadas/chin-ups. Prioriza técnica.'
+  },
+  friday: {
+    title: 'Pierna B + Atlético',
+    exercises: [
+      { name: 'Zancadas caminando o estáticas', sets: 3, reps: '12-16/pierna', rest: '90-120 s' },
+      { name: 'Sentadilla goblet con pausa 2s', sets: 3, reps: '12-20', rest: '90-120 s' },
+      { name: 'Rumano unilateral', sets: 3, reps: '10-15/pierna', rest: '90-120 s' },
+      { name: 'Hip thrust con mancuerna', sets: 3, reps: '12-20', rest: '90-120 s' },
+      { name: 'Gemelos', sets: 4, reps: '15-25', rest: '45-75 s' },
+      { name: 'Saltos suaves (si rodillas ok)', sets: 3, reps: '8-12', rest: '60-90 s' },
+      { name: 'Plancha lateral', sets: 3, reps: '30-45 s/lado', rest: '45-75 s' }
+    ],
+    basketballNote: 'Si juegas 2-4 veces esa semana, convierte esta sesión en versión liviana (reduce series, quita saltos) para conservar piernas.'
+  },
+  saturday: {
+    title: 'Básquet o Recuperación',
+    isRest: true,
+    description: 'Opción A: juegas básquet. Opción B: recuperación activa (caminata 30-45 min, movilidad, colgado ligero en barra 2-3×20-40 s, estiramientos).',
+    basketballNote: 'Si juegas, prioriza dormir bien y nutrición post-juego. Si no, usa el día para soltar tensión y preparar la semana.'
+  },
+  sunday: {
+    title: 'Descanso Total',
+    isRest: true,
+    description: 'Descanso completo, sueño, comer bien, preparar comidas para la semana. Si tienes dolor puntual, aplica hielo/descanso.',
+    basketballNote: 'Siempre recomendable descanso completo si la semana tuvo +2 sesiones intensas o partidos.'
+  }
+};
+
+// ===== STATE =====
+let state = {
+  attendance: {},    // { "2026-06-24": true }
+  exercises: {}     // { "monday_2026-W26": { "Dominadas": { done: true, weight: 20, reps: "10,9,8" } } }
+};
+
+function loadState() {
+  try {
+    const s = localStorage.getItem('rutination');
+    if (s) { state = JSON.parse(s); }
+  } catch(e) {}
+}
+function saveState() {
+  localStorage.setItem('rutination', JSON.stringify(state));
+}
+
+// ===== HELPERS =====
+function getWeekNumber(d) {
+  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  date.setUTCDate(date.getUTCDate() + 4 - (date.getUTCDay()||7));
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(),0,1));
+  const weekNo = Math.ceil((((date - yearStart) / 86400000) + 1)/7);
+  return `${d.getFullYear()}-W${String(weekNo).padStart(2,'0')}`;
+}
+function todayStr() {
+  const d = new Date();
+  return d.toISOString().slice(0,10);
+}
+function getDayKey(dayIndex) {
+  return DAYS[dayIndex];
+}
+function isRestDay(dayIndex) {
+  const day = DAYS[dayIndex];
+  return ROUTINE[day] && ROUTINE[day].isRest;
+}
+function getWeekDays() {
+  const now = new Date();
+  const day = now.getDay(); // 0=Sun
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - ((day + 6) % 7));
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    days.push(d);
+  }
+  return days;
+}
+function dateStr(d) {
+  return d.toISOString().slice(0,10);
+}
+function isToday(d) {
+  return dateStr(d) === todayStr();
+}
+
+// ===== RENDER WEEK =====
+function renderWeek() {
+  const container = document.getElementById('tabWeek');
+  const weekDays = getWeekDays();
+  const weekKey = getWeekNumber(weekDays[0]);
+
+  let html = '';
+  weekDays.forEach((d, i) => {
+    const dayKey = DAYS[i];
+    const dateKey = dateStr(d);
+    const dayData = ROUTINE[dayKey];
+    const isRest = dayData && dayData.isRest;
+    const attended = state.attendance[dateKey] || false;
+    const exKey = `${dayKey}_${weekKey}`;
+    const dayEx = state.exercises[exKey] || {};
+
+    let exDone = 0, exTotal = 0;
+    if (dayData && dayData.exercises) {
+      exTotal = dayData.exercises.length;
+      dayData.exercises.forEach(ex => {
+        if (dayEx[ex.name] && dayEx[ex.name].done) exDone++;
+      });
+    }
+    const allDone = exTotal > 0 && exDone === exTotal;
+    const isCompleted = attended || allDone;
+
+    let badgeClass = 'missed';
+    let badgeText = '';
+    if (isRest) { badgeClass = 'rest'; badgeText = 'R'; }
+    else if (isCompleted) { badgeClass = 'done'; badgeText = '✓'; }
+    else { badgeText = '·'; }
+
+    if (isToday(d)) badgeClass += ' today';
+
+    html += `<div class="day-card ${isCompleted && !isRest ? 'completed' : ''} ${isRest ? 'rest-day' : ''}" data-day="${dayKey}" data-date="${dateKey}">`;
+    html += `<div class="day-header" onclick="toggleDay(this)">
+      <div class="day-info">
+        <div class="day-badge ${badgeClass}">${badgeText}</div>
+        <div>
+          <div class="day-name">${DAY_NAMES[i]}${isToday(d) ? ' <span style="color:var(--cyan);font-size:11px">• Hoy</span>' : ''}</div>
+          <div class="day-workout">${dayData ? dayData.title : '?'}</div>
+        </div>
+      </div>
+      <svg class="day-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+    </div>`;
+    html += `<div class="day-body"><div class="day-inner">`;
+
+    if (isRest) {
+      html += `<div class="rest-content"><p>${dayData.description}</p></div>`;
+    } else if (dayData && dayData.exercises) {
+      dayData.exercises.forEach((ex, ei) => {
+        const exState = dayEx[ex.name] || {};
+        const done = exState.done || false;
+        const weight = exState.weight || '';
+        const repsLog = exState.repsLog || '';
+        html += `<div class="exercise-row" data-ex="${ex.name}">
+          <div class="ex-chk ${done ? 'checked' : ''}" onclick="toggleExercise('${dayKey}','${weekKey}','${ex.name.replace(/'/g,"\\'")}')"></div>
+          <div class="ex-info">
+            <div class="ex-name">${ex.name}</div>
+            <div class="ex-meta">${ex.sets}×${ex.reps} · ${ex.rest}</div>
+          </div>
+          <div class="ex-progress">
+            <div><input class="ex-input" type="number" placeholder="kg" value="${weight}" onchange="setWeight('${dayKey}','${weekKey}','${ex.name.replace(/'/g,"\\'")}',this.value)"></div>
+            <div><input class="ex-input" type="text" placeholder="reps" value="${repsLog}" onchange="setReps('${dayKey}','${weekKey}','${ex.name.replace(/'/g,"\\'")}',this.value)" style="width:56px"></div>
+          </div>
+        </div>`;
+      });
+      if (dayData.basketballNote) {
+        html += `<div class="basketball-note">🏀 ${dayData.basketballNote}</div>`;
+      }
+    }
+
+    html += `</div></div></div>`;
+  });
+
+  container.innerHTML = html;
+  updateProgress();
+  document.getElementById('weekLabel').textContent = `Semana ${weekKey}`;
+}
+
+// ===== TOGGLE DAY =====
+function toggleDay(header) {
+  const card = header.closest('.day-card');
+  const body = card.querySelector('.day-body');
+  const chevron = card.querySelector('.day-chevron');
+  body.classList.toggle('open');
+  chevron.classList.toggle('open');
+}
+
+// ===== EXERCISE TOGGLE =====
+function toggleExercise(dayKey, weekKey, exName) {
+  const key = `${dayKey}_${weekKey}`;
+  if (!state.exercises[key]) state.exercises[key] = {};
+  if (!state.exercises[key][exName]) state.exercises[key][exName] = {};
+  state.exercises[key][exName].done = !state.exercises[key][exName].done;
+  saveState();
+  updateDayCompletion(dayKey, weekKey);
+  renderWeek();
+}
+
+function setWeight(dayKey, weekKey, exName, val) {
+  const key = `${dayKey}_${weekKey}`;
+  if (!state.exercises[key]) state.exercises[key] = {};
+  if (!state.exercises[key][exName]) state.exercises[key][exName] = { done: false };
+  state.exercises[key][exName].weight = val;
+  saveState();
+}
+
+function setReps(dayKey, weekKey, exName, val) {
+  const key = `${dayKey}_${weekKey}`;
+  if (!state.exercises[key]) state.exercises[key] = {};
+  if (!state.exercises[key][exName]) state.exercises[key][exName] = { done: false };
+  state.exercises[key][exName].repsLog = val;
+  saveState();
+}
+
+function updateDayCompletion(dayKey, weekKey) {
+  const key = `${dayKey}_${weekKey}`;
+  const dayEx = state.exercises[key] || {};
+  const dayData = ROUTINE[dayKey];
+  if (!dayData || !dayData.exercises) return;
+  let done = 0;
+  dayData.exercises.forEach(ex => {
+    if (dayEx[ex.name] && dayEx[ex.name].done) done++;
+  });
+  if (done === dayData.exercises.length && done > 0) {
+    const weekDays = getWeekDays();
+    const idx = DAYS.indexOf(dayKey);
+    if (idx >= 0) {
+      const dateKey = dateStr(weekDays[idx]);
+      state.attendance[dateKey] = true;
+      saveState();
+    }
+  }
+}
+
+// ===== PROGRESS =====
+function updateProgress() {
+  const weekDays = getWeekDays();
+  const weekKey = getWeekNumber(weekDays[0]);
+  let total = 0, done = 0;
+  weekDays.forEach((d, i) => {
+    const dayKey = DAYS[i];
+    const dateKey = dateStr(d);
+    if (isRestDay(i)) return;
+    total++;
+    if (state.attendance[dateKey]) { done++; return; }
+    const key = `${dayKey}_${weekKey}`;
+    const dayEx = state.exercises[key] || {};
+    const dayData = ROUTINE[dayKey];
+    if (!dayData || !dayData.exercises) return;
+    let allDone = true;
+    dayData.exercises.forEach(ex => {
+      if (!(dayEx[ex.name] && dayEx[ex.name].done)) allDone = false;
+    });
+    if (allDone) done++;
+  });
+  const pct = total > 0 ? (done / total) * 100 : 0;
+  document.getElementById('progressFill').style.width = `${pct}%`;
+  document.getElementById('progressText').textContent = `${done}/${total}`;
+}
+
+// ===== ATTENDANCE (via calendar) =====
+function toggleAttendance(dateKey) {
+  if (state.attendance[dateKey]) {
+    delete state.attendance[dateKey];
+  } else {
+    state.attendance[dateKey] = true;
+  }
+  saveState();
+  renderCalendar();
+  renderWeek();
+}
+
+// ===== CALENDAR =====
+let calDate = new Date();
+
+function renderCalendar() {
+  const grid = document.getElementById('calGrid');
+  const year = calDate.getFullYear();
+  const month = calDate.getMonth();
+  document.getElementById('calMonthLabel').textContent =
+    new Date(year, month).toLocaleString('es', { month: 'long', year: 'numeric' });
+
+  const firstDay = new Date(year, month, 1).getDay(); // 0=Sun
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const today = todayStr();
+
+  // Stats
+  const weekDays = getWeekDays();
+  let thisWeek = 0;
+  weekDays.forEach(d => {
+    if (state.attendance[dateStr(d)]) thisWeek++;
+  });
+  document.getElementById('statThisWeek').textContent = thisWeek;
+
+  let thisMonth = 0;
+  for (let i = 1; i <= daysInMonth; i++) {
+    const d = new Date(year, month, i);
+    if (state.attendance[dateStr(d)]) thisMonth++;
+  }
+  document.getElementById('statThisMonth').textContent = thisMonth;
+
+  // Streak
+  let streak = 0;
+  const d = new Date();
+  while (true) {
+    const ds = dateStr(d);
+    if (state.attendance[ds]) { streak++; d.setDate(d.getDate() - 1); }
+    else break;
+  }
+  document.getElementById('statStreak').textContent = streak;
+
+  // Calendar grid
+  let html = '<div class="cal-day-header">D</div><div class="cal-day-header">L</div><div class="cal-day-header">M</div><div class="cal-day-header">X</div><div class="cal-day-header">J</div><div class="cal-day-header">V</div><div class="cal-day-header">S</div>';
+
+  const adjustFirst = (firstDay === 0) ? 6 : firstDay - 1;
+  for (let i = 0; i < adjustFirst; i++) {
+    html += '<div class="cal-day other-month"></div>';
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const d = new Date(year, month, day);
+    const ds = dateStr(d);
+    const isT = ds === today;
+    const attended = state.attendance[ds] || false;
+    const dow = d.getDay(); // 0=Sun
+    const isRestCal = (dow === 0 || dow === 3 || dow === 6); // Wed, Sat, Sun are rest days by routine
+
+    let cls = 'cal-day';
+    if (isT) cls += ' today';
+    if (attended) cls += ' attended';
+    else if (isRestCal && !attended && day <= daysInMonth) cls += ' rest-day-cal';
+    else if (!attended && day <= daysInMonth && ds < today) cls += ' missed-day';
+
+    html += `<div class="${cls}" onclick="toggleAttendance('${ds}')">${day}</div>`;
+  }
+
+  grid.innerHTML = html;
+}
+
+// ===== TIMER =====
+let timerSeconds = 300;
+let timerRemaining = 300;
+let timerInterval = null;
+let timerRunning = false;
+
+function updateTimerDisplay() {
+  const m = Math.floor(timerRemaining / 60);
+  const s = timerRemaining % 60;
+  document.getElementById('timerDisplay').textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+function startTimer() {
+  if (timerRunning) return;
+  if (timerRemaining <= 0) {
+    timerRemaining = timerSeconds;
+  }
+  timerRunning = true;
+  document.getElementById('timerStatus').textContent = 'Corriendo...';
+  document.getElementById('timerStartBtn').textContent = '⏸';
+  timerInterval = setInterval(() => {
+    timerRemaining--;
+    updateTimerDisplay();
+    if (timerRemaining <= 0) {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      document.getElementById('timerStatus').textContent = '⏰ ¡Tiempo!';
+      document.getElementById('timerStartBtn').textContent = '▶';
+      try { navigator.vibrate && navigator.vibrate(500); } catch(e) {}
+    }
+  }, 1000);
+}
+
+function pauseTimer() {
+  clearInterval(timerInterval);
+  timerRunning = false;
+  document.getElementById('timerStatus').textContent = 'Pausado';
+  document.getElementById('timerStartBtn').textContent = '▶';
+}
+
+function resetTimer() {
+  clearInterval(timerInterval);
+  timerRunning = false;
+  timerRemaining = timerSeconds;
+  updateTimerDisplay();
+  document.getElementById('timerStatus').textContent = 'Listo';
+  document.getElementById('timerStartBtn').textContent = '▶';
+}
+
+function setTimer(sec) {
+  clearInterval(timerInterval);
+  timerRunning = false;
+  timerSeconds = sec;
+  timerRemaining = sec;
+  updateTimerDisplay();
+  document.getElementById('timerStatus').textContent = 'Listo';
+  document.getElementById('timerStartBtn').textContent = '▶';
+  document.querySelectorAll('.timer-preset').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.timer-preset[data-sec="${sec}"]`)?.classList.add('active');
+}
+
+// ===== TABS =====
+function switchTab(tab) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.getElementById(`tab${tab.charAt(0).toUpperCase()+tab.slice(1)}`).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.querySelector(`.tab-btn[data-tab="${tab}"]`).classList.add('active');
+  if (tab === 'calendar') renderCalendar();
+  if (tab === 'week') renderWeek();
+}
+
+// ===== INIT =====
+loadState();
+
+// Tab events
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+// Timer controls
+document.getElementById('timerStartBtn').addEventListener('click', () => {
+  if (timerRunning) pauseTimer();
+  else startTimer();
+});
+document.getElementById('timerResetBtn').addEventListener('click', resetTimer);
+
+// Timer presets
+document.querySelectorAll('.timer-preset').forEach(btn => {
+  btn.addEventListener('click', () => setTimer(parseInt(btn.dataset.sec)));
+});
+
+// Custom timer
+document.getElementById('timerCustomMin').addEventListener('change', function() {
+  let val = parseFloat(this.value) || 0;
+  val = Math.max(0, Math.min(7, val));
+  this.value = val;
+  setTimer(Math.round(val * 60));
+});
+
+// Calendar nav
+document.getElementById('calPrev').addEventListener('click', () => { calDate.setMonth(calDate.getMonth()-1); renderCalendar(); });
+document.getElementById('calNext').addEventListener('click', () => { calDate.setMonth(calDate.getMonth()+1); renderCalendar(); });
+
+// Initial render
+renderWeek();
+setTimer(300);
+updateTimerDisplay();
+renderCalendar();
+
+// Save attendance from week view auto-completion
+document.addEventListener('click', function(e) {
+  const chk = e.target.closest('.ex-chk');
+  if (!chk) return;
+  const row = chk.closest('.exercise-row');
+  if (!row) return;
+  // Already handled in toggleExercise
+});
+
+// Keep auto-save on page unload
+window.addEventListener('beforeunload', saveState);
+</script>
+</body>
+</html>
